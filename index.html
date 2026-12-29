@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 :root {
-  --mode: light;
+  --mode: light; --face-fx: none;
   /* Confident Blue, Morning Sky, Harbor Blue, Celadon, Porcelain, Rosey, Persimmon */
   --bg: #ffffff; --surface: #ffffff; --surface-2: #eef4fb; --ink: #000000; --ink-2: #4b5468; --line: rgba(8, 18, 210, .16);
   --accent: #0812d2; --cta: #0812d2; --on-cta: #ffffff; --star: #f0a000; --veil: rgba(232, 246, 250, .74);
@@ -26,7 +26,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --mode: dark;
+    --mode: dark; --face-fx: drop-shadow(0 0 1px rgba(255, 255, 255, .75)) drop-shadow(0 0 .5px rgba(255, 255, 255, .75));
     --bg: #04061c; --surface: #0d1146; --surface-2: #151a5c; --ink: #ffffff; --ink-2: #b6bee8; --line: rgba(255, 255, 255, .17);
     --accent: #8fb6ff; --cta: #ffffff; --on-cta: #0812d2; --star: #ffc65c; --veil: rgba(4, 6, 28, .68);
     --wash-0: #0a0f5c; --wash-1: #04061c; --boss: #0812d2;
@@ -35,7 +35,7 @@
   }
 }
 :root[data-theme="dark"] {
-  --mode: dark;
+  --mode: dark; --face-fx: drop-shadow(0 0 1px rgba(255, 255, 255, .75)) drop-shadow(0 0 .5px rgba(255, 255, 255, .75));
   --bg: #04061c; --surface: #0d1146; --surface-2: #151a5c; --ink: #ffffff; --ink-2: #b6bee8; --line: rgba(255, 255, 255, .17);
   --accent: #8fb6ff; --cta: #ffffff; --on-cta: #0812d2; --star: #ffc65c; --veil: rgba(4, 6, 28, .68);
   --wash-0: #0a0f5c; --wash-1: #04061c; --boss: #0812d2;
@@ -51,31 +51,38 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ---------- levelkeuze ---------- */
-#menu { height: 100%; overflow-y: auto; overscroll-behavior: contain; background: linear-gradient(180deg, var(--wash-0), var(--wash-1)); padding: clamp(1.25rem, 4vw, 3rem) max(clamp(1rem, 4vw, 3.5rem), env(safe-area-inset-right, 0px)) 4rem max(clamp(1rem, 4vw, 3.5rem), env(safe-area-inset-left, 0px)); }
+#menu { height: 100%; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); padding: clamp(1.25rem, 4vw, 3rem) max(clamp(1rem, 4vw, 3.5rem), env(safe-area-inset-right, 0px)) 4rem max(clamp(1rem, 4vw, 3.5rem), env(safe-area-inset-left, 0px)); }
 .inner { max-width: 70rem; margin: 0 auto; }
-.masthead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); align-items: end; gap: 1rem 2.5rem; margin-bottom: clamp(1.25rem, 3vw, 2.25rem); }
-.kicker { margin: 0 0 .55rem; font-family: var(--display); font-weight: 700; font-size: .95rem; letter-spacing: -.01em; }
+.masthead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 1rem; margin-bottom: clamp(1.25rem, 3vw, 2.25rem); }
+.kicker { margin: 0 0 .55rem; font-family: var(--display); font-weight: 600; font-size: .9rem; letter-spacing: -.01em; color: var(--ink-2); }
 .masthead h1 { font-family: var(--display); font-weight: 800; font-size: clamp(2.7rem, 9.5vw, 5.75rem); line-height: .9; letter-spacing: -.045em; margin: 0; color: var(--accent); }
 .masthead h1 span { display: block; padding-left: .95em; }
-.lede { margin: 0 0 .85rem; color: var(--ink-2); }
-.meta { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .9rem; margin: 0; }
-#progress { font-weight: 700; font-variant-numeric: tabular-nums; }
-.meta .btn { min-height: 2.5rem; padding: .35rem 1rem; font-size: .9rem; }
-/* draaihint: alleen op een smal, staand scherm */
+.meta { display: flex; align-items: center; gap: .9rem; margin: 0; }
+#progress { font-family: var(--display); font-weight: 800; font-size: 1.35rem; letter-spacing: -.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#progress i { font-style: normal; color: var(--star); }
+#progress small { font-size: .7em; font-weight: 600; color: var(--ink-2); }
+.meta .btn { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; min-height: 0; padding: 0; border: 0; background: var(--surface-2); color: var(--accent); }
+/* draaihint: alleen op een smal, staand scherm, kort na het openen van een level */
 .turn { display: none; align-items: center; gap: .6rem; margin: .9rem 0 0; padding: .6rem .9rem; border-radius: 16px; background: var(--boss); color: #ffffff; font-weight: 700; font-size: .92rem; line-height: 1.25; }
 .turn svg { flex: 0 0 auto; animation: turn 2.4s cubic-bezier(.6, 0, .3, 1) infinite; }
 @keyframes turn { 0%, 20% { transform: rotate(0); } 55%, 100% { transform: rotate(-90deg); } }
-@media (orientation: portrait) and (max-width: 600px) { .masthead .turn { display: flex; } }
-#game .turn { position: absolute; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 1.6rem); margin: 0; pointer-events: none; background: #ffffff; color: #0812d2; }
+#game .turn { position: absolute; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 1.6rem); margin: 0; pointer-events: none; background: #ffffff; color: #0812d2; transition: opacity .4s; }
+#game .turn.off { opacity: 0; }
 #game .turn:not([hidden]) { display: flex; }
 h2 { font-family: var(--display); font-weight: 700; font-size: 2rem; letter-spacing: -.03em; margin: 3rem 0 1.25rem; }
-.wall { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); grid-auto-rows: 1fr; gap: .8rem; }
-.tile { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 9.5rem; padding: 1rem 1.05rem .9rem; text-align: left; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 26px; transition: transform .14s ease-out, border-color .14s ease-out; }
-.tile:hover, .tile:focus-visible { transform: translateY(-3px); border-color: var(--accent); }
-.tile .top { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
-.tile .num { font-family: var(--display); font-weight: 800; font-size: 1.05rem; letter-spacing: -.02em; color: var(--accent); }
-.tile .face { display: block; flex: 0 0 auto; width: 56px; height: 56px; margin: -.3rem -.25rem 0 0; border-radius: 50%; background: var(--surface-2); background: color-mix(in srgb, var(--c) 24%, var(--surface)); }
-.tile .face canvas { display: block; width: 100%; height: 100%; animation: bob 2.8s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.43s); }
+/* 14 tegels vullen elk raster precies: de eindbaas pakt de laatste twee plekken */
+.wall { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.1rem .8rem; }
+.wall li:last-child { grid-column: span 2; }
+@media (min-width: 1000px) { .wall { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1.5rem 1rem; } .wall li:last-child { grid-column: auto; } }
+@media (max-width: 600px) { .wall { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .95rem .65rem; } }
+.tile { display: block; width: 100%; padding: 0; text-align: left; color: var(--ink); background: none; border: 0; border-radius: 20px; transition: transform .14s ease-out; }
+.tile:hover, .tile:focus-visible { transform: translateY(-3px); }
+.tile .top { position: relative; display: block; height: 5.9rem; margin-bottom: .5rem; border-radius: 20px; overflow: hidden; background: var(--surface-2); background: color-mix(in srgb, var(--c) 26%, var(--bg)); transition: background .14s ease-out; }
+.tile:hover .top, .tile:focus-visible .top { background: color-mix(in srgb, var(--c) 46%, var(--bg)); }
+.tile .num { position: absolute; left: .75rem; top: .5rem; font-family: var(--display); font-weight: 800; font-size: .85rem; letter-spacing: -.02em; opacity: .6; }
+.tile .st { position: absolute; right: .65rem; top: .5rem; font-size: .8rem; line-height: 1.6; letter-spacing: .02em; }
+.tile .face { position: absolute; left: 50%; bottom: -.1rem; width: 4.7rem; height: 4.7rem; margin-left: -2.35rem; }
+.tile .face canvas { display: block; width: 100%; height: 100%; filter: var(--face-fx); animation: bob 2.8s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.43s); }
 .tile.cheer .face canvas { animation: hop .5s ease-out; }
 .wall.enter li { animation: rise .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
 .masthead h1 span { animation: slide .7s cubic-bezier(.2, .8, .2, 1) both; }
@@ -83,16 +90,13 @@ h2 { font-family: var(--display); font-weight: 700; font-size: 2rem; letter-spac
 @keyframes hop { 40% { transform: translateY(-9px); } }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
 @keyframes slide { from { opacity: 0; transform: translateX(-.5em); } }
-.tile .who { font-family: var(--display); font-weight: 700; font-size: 1.45rem; line-height: 1.08; letter-spacing: -.03em; margin: .1rem 0 .3rem; overflow-wrap: anywhere; }
-.tile .what { font-size: .88rem; line-height: 1.3; color: var(--ink-2); }
-.tile .row { margin-top: auto; padding-top: .7rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.tile .who { display: block; margin: 0 .25rem .1rem; font-family: var(--display); font-weight: 700; font-size: 1.02rem; line-height: 1.15; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.tile .what { display: block; margin: 0 .25rem; font-size: .8rem; line-height: 1.3; color: var(--ink-2); }
 .st, .stars { color: var(--star); letter-spacing: .08em; }
 .st i, .stars i { font-style: normal; opacity: .25; }
 .st i.on, .stars i.on { opacity: 1; }
-.tile.boss { background: var(--boss); border-color: transparent; color: #ffffff; }
-.tile.boss:hover, .tile.boss:focus-visible { border-color: #ffffff; }
-.tile.boss .num, .tile.boss .what { color: rgba(255, 255, 255, .84); }
-.tile.boss .face { background: rgba(255, 255, 255, .16); }
+.tile.boss .top, .tile.boss:hover .top, .tile.boss:focus-visible .top { background: var(--boss); }
+.tile.boss .num { color: #ffffff; opacity: .85; }
 .tile.boss .st { color: #fdff5c; }
 
 
@@ -126,18 +130,12 @@ button.pill:hover { border-color: var(--ink); }
 #fail { padding: 2rem; max-width: 34rem; }
 
 @media (max-width: 760px) {
-  .masthead { grid-template-columns: minmax(0, 1fr); gap: .9rem; }
   .hud-title span { display: none; }
   #btnSound { width: 2.75rem; padding: 0; justify-content: center; }
   #btnSound .lbl { display: none; }
   #btnSound svg { display: block; }
   .pill { padding: .3rem .65rem; font-size: .85rem; }
   .brief p { font-size: .85rem; }
-  .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
-  .tile { min-height: 8.75rem; padding: .85rem .85rem .8rem; border-radius: 20px; }
-  .tile .who { font-size: 1.2rem; }
-  .tile .face { width: 46px; height: 46px; }
-  .tile .what { font-size: .8rem; }
 }
 @media (max-width: 480px) {
   .hud-title { display: none; }
@@ -156,7 +154,6 @@ button.pill:hover { border-color: var(--ink); }
   .masthead h1 { font-size: 2.5rem; }
   .masthead h1 span { display: inline; padding-left: 0; }
   .kicker { margin-bottom: .2rem; }
-  .lede { margin-bottom: .4rem; font-size: .9rem; }
 }
 @media (max-height: 430px) {
   .hud-title span { display: none; }
@@ -192,11 +189,7 @@ button.pill:hover { border-color: var(--ink); }
         <p class="kicker">Best Marketing Team</p>
         <h1>Launch <span>Squad</span></h1>
       </div>
-      <div>
-        <p class="lede">Veertien levels. Raak alle roze doelen.</p>
-        <p class="meta"><span id="progress"></span><button class="btn" id="btnFull" type="button" hidden>Volledig scherm</button></p>
-        <p class="turn"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Draai je telefoon: liggend zie je het hele veld</p>
-      </div>
+      <p class="meta"><span id="progress"></span><button class="btn" id="btnFull" type="button" aria-label="Volledig scherm" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></p>
     </header>
     <h2 class="sr">Kies een level</h2>
     <ol class="wall" id="levels"></ol>
@@ -1405,8 +1398,17 @@ function resize() {
   // op hoge schermen komt de grond hoger te liggen, zodat het veld binnen duimbereik valt
   camY = GY + Math.max(Math.min(100, Math.max(46, viewH * 0.13)), (viewH - 760) * 0.3) - viewH;
   camX = viewW >= WORLD_W ? (WORLD_W - viewW) / 2 : Math.min(Math.max(camX, 0), maxCam);
-  // de draaihint staat in de lege vloer zolang het veld niet in beeld past
-  $('#turn').hidden = !(viewW < WORLD_W && ch > cw);
+  if (!turnFits()) hideTurn();
+}
+// de draaihint staat kort in de lege vloer als het veld niet in beeld past, en verdwijnt na 3 seconden of zodra je draait
+let turnTimer = 0;
+function turnFits() { return viewW < WORLD_W && ch > cw; }
+function hideTurn() { clearTimeout(turnTimer); $('#turn').hidden = true; }
+function showTurn(wait) {
+  hideTurn();
+  if (!turnFits()) return;
+  const t = $('#turn'); t.classList.remove('off'); t.hidden = false;
+  turnTimer = setTimeout(() => { t.classList.add('off'); turnTimer = setTimeout(hideTurn, 400); }, wait + 3000);
 }
 function updateCam() {
   introT++;
@@ -1618,7 +1620,7 @@ function startLevel(i, quiet) {
   el.name.textContent = L.name; el.theme.textContent = L.theme;
   el.brief.textContent = L.intro + (i === 0 ? ' Sleep het toestel in de katapult naar achteren en laat los.' : '') + (viewW < WORLD_W ? ' Veeg om rond te kijken.' : '');
   el.brief.hidden = false;
-  if (quiet) hideIntro(); else showIntro(L, i);
+  if (quiet) { hideIntro(); hideTurn(); } else { showIntro(L, i); showTurn(reduce ? 0 : 1250); }
   try { canvas.focus({ preventScroll: true }); } catch (e) { /* focus is een extraatje */ }
   cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
@@ -1649,12 +1651,12 @@ function showResult(s) {
 function faceCanvas(L) {
   const box = document.createElement('span'), cv = document.createElement('canvas'), c = cv.getContext('2d');
   box.className = 'face'; box.setAttribute('aria-hidden', 'true'); box.appendChild(cv);
-  cv.width = cv.height = 112;
+  cv.width = cv.height = 224;
   box.paint = cheer => {
     if (!c) return;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 112, 112);
-    if (L.crew) [[-30, 0.72, 1], [30, 0.72, 2], [0, 0.95, 0]].forEach(([x, k, i]) => { c.setTransform(k, 0, 0, k, 56 + x, 100); drawBuddy(c, byId(L.crew[i * 5]).face, 0, cheer || i === 0); });
-    else { c.setTransform(1.3, 0, 0, 1.3, 56, 104); drawBuddy(c, L.face, 0, cheer); }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 224, 224);
+    if (L.crew) [[-30, 0.72, 1], [30, 0.72, 2], [0, 0.95, 0]].forEach(([x, k, i]) => { c.setTransform(k * 2, 0, 0, k * 2, 112 + x * 2, 200); drawBuddy(c, byId(L.crew[i * 5]).face, 0, cheer || i === 0); });
+    else { c.setTransform(2.6, 0, 0, 2.6, 112, 208); drawBuddy(c, L.face, 0, cheer); }
   };
   box.paint(false);
   return box;
@@ -1664,11 +1666,11 @@ function renderMenu() {
   const ol = $('#levels'); ol.innerHTML = '';
   ol.classList.toggle('enter', !menuSeen); menuSeen = true;
   const got = LEVELS.reduce((n, L) => n + (save.stars[L.id] || 0), 0), done = LEVELS.filter(L => save.stars[L.id]).length;
-  $('#progress').textContent = '★ ' + got + ' van ' + LEVELS.length * 3 + ' · ' + done + ' van ' + LEVELS.length + ' levels gehaald';
+  $('#progress').innerHTML = '<span aria-hidden="true"><i>★</i> ' + got + '<small> / ' + LEVELS.length * 3 + '</small></span><span class="sr">' + got + ' van ' + LEVELS.length * 3 + ' sterren, ' + done + ' van ' + LEVELS.length + ' levels gehaald</span>';
   LEVELS.forEach((L, i) => {
     const li = document.createElement('li'), b = document.createElement('button'), st = save.stars[L.id] || 0;
-    b.type = 'button'; b.className = 'tile' + (L.crew ? ' boss' : ''); b.style.setProperty('--c', L.face ? L.face[0] : '#ffffff');
-    b.innerHTML = '<span class="top"><span class="num">' + String(i + 1).padStart(2, '0') + '</span></span><span class="who"></span><span class="what"></span><span class="row"><span class="st" aria-label="' + st + ' van 3 sterren">' + starsHtml(st) + '</span></span>';
+    b.type = 'button'; b.className = 'tile' + (L.crew ? ' boss' : ''); b.style.setProperty('--c', { jon: '#7cc4e8', 'daphne-agenda': '#e8c766' }[L.id] || (L.face ? L.face[0] : '#ffffff'));
+    b.innerHTML = '<span class="top"><span class="num">' + (i + 1) + '</span>' + (st ? '<span class="st" aria-hidden="true">' + starsHtml(st) + '</span>' : '') + '</span><span class="who"></span><span class="what"></span>';
     const face = faceCanvas(L);
     b.querySelector('.top').appendChild(face);
     li.style.setProperty('--i', i);
@@ -1743,7 +1745,7 @@ if (btnFull && document.fullscreenEnabled && document.documentElement.requestFul
       try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch (err) { /* een extraatje */ }
     }).catch(() => {});
   });
-  document.addEventListener('fullscreenchange', () => { btnFull.textContent = document.fullscreenElement ? 'Volledig scherm sluiten' : 'Volledig scherm'; if (!el.game.hidden) resize(); });
+  document.addEventListener('fullscreenchange', () => { btnFull.setAttribute('aria-label', document.fullscreenElement ? 'Volledig scherm sluiten' : 'Volledig scherm'); if (!el.game.hidden) resize(); });
 }
 document.addEventListener('visibilitychange', () => { last = 0; acc = 0; });
 if (window.matchMedia) {
