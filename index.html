@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="Best Mkt Team">
+<meta name="apple-mobile-web-app-title" content="best mkt team">
 <meta name="theme-color" content="#0812d2">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Launch Squad</title>
@@ -257,8 +257,15 @@ const PHONES = {
   FLIP: { name: 'Z Flip8', power: 'Splitst in drie', w: 34, h: 38, density: 0.0042, how: 'tik tijdens de vlucht en hij klapt open in drie Flips die uitwaaieren', now: 'Tik nu om te splitsen' },
   FOLD: { name: 'Z Fold8', power: 'Vouwt open', w: 38, h: 54, density: 0.005, how: 'tik boven je doel: hij vouwt open, twee keer zo breed, en ploft recht omlaag', now: 'Tik nu om open te vouwen' },
   WATCH: { name: 'Watch', power: 'Gaat af met een knal', r: 21, density: 0.0045, how: 'tik en het alarm gaat af met een knal; na een inslag gaat hij vanzelf af', now: 'Tik nu voor de knal' },
+  S26: { name: 'S26', power: 'Sprint', w: 24, h: 48, density: 0.0046, how: 'tik tijdens de vlucht en hij sprint in een rechte lijn door, twee keer zo hard', now: 'Tik nu voor de sprint' },
+  BUDS: { name: 'Buds4 Pro', power: 'Zoekt zelf zijn doel', w: 36, h: 36, density: 0.0042, how: 'tik en beide oortjes schieten eruit, elk naar het dichtstbijzijnde doel', now: 'Tik nu om de oortjes los te laten' },
+  ULTRA: { name: 'Watch Ultra', power: 'Sirene met een extra grote knal', r: 23, density: 0.0048, how: 'tik en de sirene gaat af met een extra grote knal; na een inslag gaat hij vanzelf af', now: 'Tik nu voor de sirene' },
+  BUD: { name: 'Oortje', r: 8, density: 0.0062 },
   PEN: { name: 'S Pen', w: 8, h: 42, density: 0.0105 }
 };
+
+// bereik en kracht van de knal
+const BANG = { WATCH: [165, 620], ULTRA: [215, 900] };
 
 function mult(att, vic) {
   if (vic.kind === 'shot' || vic.kind === 'ground') return 0;
@@ -392,7 +399,7 @@ class Sim {
   }
   canAbility() {
     const a = this.active;
-    return this.state === 'fly' && !!a && !this.abilityUsed && (!a.g.hit || a.g.type === 'WATCH');
+    return this.state === 'fly' && !!a && !this.abilityUsed && (!a.g.hit || !!BANG[a.g.type]);
   }
   ability() {
     if (!this.canAbility()) return false;
@@ -420,9 +427,24 @@ class Sim {
       g.w *= 2; g.open = true; g.crush = true; b.restitution = 0.05; b.frictionAir = 0;
       Body.setVelocity(b, { x: v.x * 0.25, y: 15 });
       this.fx.push({ t: 'unfold' });
+    } else if (g.type === 'S26') {
+      const sp = Math.hypot(v.x, v.y) || 1, to = Math.max(18, Math.min(31, sp * 2));
+      g.open = true; g.dash = { n: 34, x: v.x / sp * to, y: v.y / sp * to };
+      this.fx.push({ t: 'dash' });
+    } else if (g.type === 'BUDS') {
+      g.open = true;
+      const near = this.items.filter(q => q.g.kind !== 'block' && !q.g.dead)
+        .sort((p, q) => Math.hypot(p.position.x - b.position.x, p.position.y - b.position.y) - Math.hypot(q.position.x - b.position.x, q.position.y - b.position.y));
+      [-1, 1].forEach((d, i) => {
+        const c = this.makeShot('BUD', b.position.x + d * 9, b.position.y - 16, 0);
+        Body.setVelocity(c, { x: v.x * 0.5 + d * 3, y: Math.min(v.y, 0) - 6 });
+        c.g.clone = true; c.g.side = d; c.g.goal = near[i] || near[0] || null; c.g.seek = 0;
+      });
+      this.fx.push({ t: 'buds' });
     } else {
       g.open = true;
-      this.blast(b.position, 165, 620);
+      this.blast(b.position, BANG[g.type][0], BANG[g.type][1]);
+      if (g.type === 'ULTRA') this.fx.push({ t: 'siren' });
       Body.setVelocity(b, { x: v.x * 0.4, y: v.y * 0.4 - 4 });
     }
     return true;
@@ -492,8 +514,20 @@ class Sim {
     }
     this.state = win ? 'won' : 'lost';
   }
+  // sprint houdt zijn rechte lijn vast; oortjes sturen bij naar hun doel, tot ze iets raken
+  steer() {
+    for (const s of this.shots) {
+      const g = s.g;
+      if (g.hit) continue;
+      if (g.dash && g.dash.n-- > 0) Body.setVelocity(s, { x: g.dash.x, y: g.dash.y });
+      else if (g.goal && !g.goal.g.dead && ++g.seek > 10 && g.seek < 150) {
+        const dx = g.goal.position.x - s.position.x, dy = g.goal.position.y - s.position.y, d = Math.hypot(dx, dy) || 1, k = 0.16;
+        Body.setVelocity(s, { x: s.velocity.x * (1 - k) + dx / d * 15 * k, y: s.velocity.y * (1 - k) + dy / d * 15 * k - GRAV });
+      }
+    }
+  }
   step() {
-    this.move();
+    this.move(); this.steer();
     Engine.update(this.engine, STEP);
     this.flush();
     for (const it of this.items) {
@@ -517,7 +551,7 @@ class Sim {
       const a = this.active;
       if (!a) this.endShot();
       else {
-        if (a.g.type === 'WATCH' && a.g.hit && !this.abilityUsed && ++a.g.fuse > 70) this.ability();
+        if (BANG[a.g.type] && a.g.hit && !this.abilityUsed && ++a.g.fuse > 70) this.ability();
         this.stillT = (a.isSleeping || a.speed < 0.35) ? this.stillT + 1 : 0;
         if ((this.flyT > 40 && this.stillT > 40) || this.flyT > 460) this.endShot();
       }
@@ -546,7 +580,7 @@ const LEVELS = [
   { id: 'bent', name: 'Bent', hue: 172, face: ['#3d8ef0', 1, 2], short: 'Samsung & You', theme: 'Samsung & You (how-to video’s)',
     intro: 'Hoe doe je dat ook alweer? Bent heeft er een video van. Beantwoord alle vragen, stap voor stap.',
     win: 'Alle vragen beantwoord. Bent zet de volgende how-to alvast klaar.',
-    ammo: ['S', 'FLIP', 'FOLD', 'WATCH'],
+    ammo: ['S', 'FLIP', 'FOLD', 'WATCH', 'S26'],
     build(b) {
       b.block(860, 0, 70, 34, 'wood', 'Stap 1'); b.block(932, 0, 70, 68, 'wood', 'Stap 2'); b.block(1004, 0, 70, 102, 'wood', 'Stap 3');
       b.target(860, 34, '❓'); b.target(1004, 102, '❓');
@@ -557,7 +591,7 @@ const LEVELS = [
   { id: 'astrid', name: 'Astrid', hue: 45, face: ['#fdff5c', 2, 4], short: 'Renners en popsterren', theme: 'Wielrenners en popsterren',
     intro: 'Een peloton op het erepodium en een popconcert ernaast. Tik de fietsen en de microfoon eraf.',
     win: 'Gele trui én backstagepas. Astrid regelt het allemaal.',
-    ammo: ['WATCH', 'S', 'WATCH', 'FLIP'],
+    ammo: ['WATCH', 'S', 'BUDS', 'WATCH', 'FLIP'],
     build(b) {
       b.block(860, 0, 70, 46, 'stone', '2'); b.block(932, 0, 70, 78, 'stone', '1'); b.block(1004, 0, 70, 30, 'stone', '3');
       b.target(860, 46, '🚲'); b.target(932, 78, '🚲');
@@ -569,7 +603,7 @@ const LEVELS = [
   { id: 'bas', name: 'Bas', hue: 48, face: ['#ffc65c', 3, 0], short: 'Van Gogh Museum', theme: 'Van Gogh Museum (traagheid)',
     intro: 'In het museum heeft niemand haast. Maak de slakken wakker.',
     win: 'Er is antwoord. Bas wachtte er maar één kwartaal op.',
-    ammo: ['FOLD', 'S', 'WATCH', 'S'],
+    ammo: ['FOLD', 'S', 'WATCH', 'BUDS', 'S'],
     build(b) {
       for (const x of [900, 1000, 1100, 1200]) b.block(x, 0, 26, 120, 'wood');
       b.block(1050, 120, 340, 24, 'wood', 'Museum');
@@ -581,7 +615,7 @@ const LEVELS = [
   { id: 'floor', name: 'Floor', hue: 190, face: ['#ff449f', 1, 4], short: 'Marathon en Bijlmer Run', theme: 'Marathon van Amsterdam en de Bijlmer Run',
     intro: 'Bij kilometer 35 wacht de man met de hamer. Wees hem voor.',
     win: 'Persoonlijk record. Floor loopt de Bijlmer Run er nog even achteraan.',
-    ammo: ['S', 'WATCH', 'FLIP', 'S'],
+    ammo: ['S', 'ULTRA', 'FLIP', 'S26', 'S'],
     build(b) {
       b.block(850, 0, 64, 40, 'wood', 'km 35');
       b.block(940, 0, 24, 170, 'wood'); b.block(1120, 0, 24, 170, 'wood');
@@ -595,7 +629,7 @@ const LEVELS = [
   { id: 'martine', name: 'Martine', hue: 285, face: ['#f5bef2', 0, 3], short: 'Fold Gallery en afwas', theme: 'Fold Gallery en een afwashok',
     intro: 'Links de galerie, rechts het afwashok. De vuile vaat gaat eraan.',
     win: 'Alles aan diggelen. Martine noemt het een installatie.',
-    ammo: ['FOLD', 'S', 'WATCH', 'FOLD'],
+    ammo: ['FOLD', 'S', 'WATCH', 'S26', 'FOLD'],
     build(b) {
       tower(b, 850, 0, [[56, 30, 'wood'], [46, 46, 'glass', 'Fold']]);
       tower(b, 980, 0, [[56, 100, 'wood'], [46, 46, 'glass', 'Kunst']]);
@@ -607,7 +641,7 @@ const LEVELS = [
   { id: 'annecarlijn', name: 'Anne-Carlijn', hue: 325, face: ['#ee1c2e', 2, 1], short: 'Influencers en buzz', theme: 'Influencers en social buzz',
     intro: 'Link in bio, code in de story. Reach × traction × positief sentiment: tik de buzz van het voetstuk.',
     win: 'Talk of the town. Anne-Carlijn telt de views.',
-    ammo: ['FLIP', 'WATCH', 'FLIP', 'S'],
+    ammo: ['FLIP', 'WATCH', 'BUDS', 'FLIP', 'S'],
     build(b) {
       b.target(870, tower(b, 870, 0, [[48, 48, 'wood', '#ad'], [48, 48, 'glass', 'story']]), '🤳');
       b.target(1000, tower(b, 1000, 0, [[48, 48, 'wood', 'link in bio'], [48, 48, 'wood', 'reel'], [48, 48, 'glass', 'collab']]), '❤️');
@@ -618,7 +652,7 @@ const LEVELS = [
   { id: 'feline', name: 'Feline', hue: 212, face: ['#a8999c', 1, 3], short: 'Mediaplannen en NBDB', theme: 'Mediaplannen, productmanagers en NBDB-media',
     intro: 'Het mediaplan was af. Toen kwam er feedback. Helemaal bovenop ligt NBDB: never been done before.',
     win: 'Goedgekeurd in één ronde, en nog nooit eerder gedaan. Feline gelooft het zelf niet.',
-    ammo: ['S', 'FOLD', 'FLIP', 'S', 'WATCH'],
+    ammo: ['S', 'FOLD', 'BUDS', 'FLIP', 'S26', 'ULTRA'],
     build(b) {
       let t = table(b, 870, 0, 110, 60, 'wood', 'wood', 'Mediaplan v1', 164);
       b.block(870, t, 64, 40, 'glass', 'feedback');
@@ -631,7 +665,7 @@ const LEVELS = [
   { id: 'anneleen', name: 'Anneleen', hue: 236, face: ['#0812d2', 0, 4], short: 'Wallet en Roblox', theme: 'Samsung Wallet en Roblox',
     intro: 'Wie heeft er nog een portemonnee? Kraak de kluis, zet alles in de Wallet en versla onderweg de demon in Roblox.',
     win: 'Alles zit in de Wallet en de demon is verslagen. Anneleen laat haar tas thuis.',
-    ammo: ['S', 'WATCH', 'FOLD', 'WATCH', 'FLIP'],
+    ammo: ['S', 'WATCH', 'FOLD', 'S26', 'ULTRA', 'FLIP'],
     build(b) {
       tower(b, 860, 0, [[46, 46, 'glass', 'bonnetje'], [46, 46, 'glass', 'pasje']]);
       b.block(960, 0, 26, 100, 'stone'); b.block(1180, 0, 26, 100, 'stone');
@@ -645,7 +679,7 @@ const LEVELS = [
   { id: 'laurence', name: 'Laurence', hue: 28, face: ['#d9d9d9', 3, 2], short: 'Babyluiers', theme: 'Babyluiers en het influencer-event',
     intro: 'Ruik je dat? Tijd om te verschonen, liefst op afstand. En vanavond is het influencer-event.',
     win: 'Alles schoon en op tijd bij het influencer-event. Laurence heeft precies veertig minuten rust.',
-    ammo: ['FLIP', 'S', 'WATCH', 'FLIP'],
+    ammo: ['FLIP', 'S', 'BUDS', 'WATCH', 'FLIP'],
     build(b) {
       b.target(850, tower(b, 850, 0, [[58, 40, 'glass', 'Luiers'], [58, 40, 'glass', 'Maat 3']]), '💩');
       const rows = [['A', 'B', 'C', 'D'], ['E', 'F', 'G'], ['H', 'I']];
@@ -657,7 +691,7 @@ const LEVELS = [
   { id: 'jon', name: 'Jon', hue: 2, face: ['#ffffff', 2, 2, '#ee1c2e'], short: 'PSV', theme: 'PSV',
     intro: 'Jon is voor Ajax. Dit is dus het stadion van PSV. Je weet wat je te doen staat.',
     win: 'Het is stil in Eindhoven. Jon zingt de hele weg terug naar Amsterdam.',
-    ammo: ['S', 'S', 'S', 'S'],
+    ammo: ['S', 'S26', 'S', 'S26', 'S'],
     build(b) {
       b.keeper(560, 90, 60, 0.024);
       const t = table(b, 900, 0, 110, 80, 'wood', 'wood', 'PSV', 170, 'rw');
@@ -668,7 +702,7 @@ const LEVELS = [
   { id: 'daphne-agenda', name: 'Daphne', hue: 300, face: ['#fbf8e4', 2, 4], short: 'Meetings en GTM-deck', theme: 'Meetings met Willem en Corporate Marketing, en het GTM-slidedeck',
     intro: 'Twee agenda’s, nul gaatjes. Plan toch alle meetings met Willem en Corporate Marketing in, en lever het GTM-slidedeck op.',
     win: 'Alles staat erin en het GTM-deck is af. Daphne verstuurt de uitnodigingen.',
-    ammo: ['S', 'FOLD', 'WATCH', 'FLIP', 'S'],
+    ammo: ['S', 'FOLD', 'WATCH', 'BUDS', 'FLIP', 'S'],
     build(b) {
       b.target(850, tower(b, 850, 0, [[58, 58, 'wood', 'Agenda vol'], [58, 58, 'glass', 'Verzet']]), '📅');
       let t = table(b, 1010, 0, 120, 90, 'wood', 'stone', 'Willem', 180);
@@ -681,7 +715,7 @@ const LEVELS = [
   { id: 'fai', name: 'Fai', hue: 150, face: ['#8be3b8', 0, 1], short: 'Trade-in en marge', theme: 'Trade-in, enhanced trade-in en de winstgevendheid (die te laag is)',
     intro: 'Inruil, extra inruil, nog meer inruil. En de marge? Die zakt. Sloop de dalende lijnen.',
     win: 'De marge staat weer boven nul. Fai rekent het voor de zekerheid na.',
-    ammo: ['S', 'FLIP', 'S', 'FLIP'],
+    ammo: ['S', 'FLIP', 'S26', 'BUDS', 'FLIP'],
     build(b) {
       tower(b, 850, 0, [[52, 52, 'wood', 'Extra inruil'], [52, 52, 'glass', 'Korting']]);
       for (const x of [940, 1050, 1160]) b.block(x, 0, 22, 90, 'wood');
@@ -694,7 +728,7 @@ const LEVELS = [
   { id: 'gerben', name: 'Gerben', hue: 135, face: ['#1428a0', 3, 3], short: 'Budget', theme: 'Budget',
     intro: 'Het budget zit hoog in de torens. Laat de koersen maar zakken.',
     win: 'Het budget is rond. Gerben houdt zelfs iets over, zeg het tegen niemand.',
-    ammo: ['FOLD', 'S', 'WATCH', 'FOLD'],
+    ammo: ['FOLD', 'S', 'WATCH', 'BUDS', 'FOLD'],
     build(b) {
       b.target(890, tower(b, 890, 0, [[72, 50, 'stone', 'Q1'], [72, 50, 'wood', 'Q2'], [72, 50, 'glass', 'Q3']]), '💰');
       b.target(1040, tower(b, 1040, 0, [[72, 50, 'stone', 'S/O'], [72, 50, 'stone', 'S/I'], [72, 50, 'wood', 'Forecast'], [72, 50, 'wood', 'SD'], [72, 50, 'glass', 'Bonus?']]), '💰');
@@ -705,7 +739,7 @@ const LEVELS = [
     intro: 'Alleen lukt het niemand. Samen wel: dertien teamgenoten, om de beurt, voor één akkoord. President Willem: “As a president wil ik altijd groei zien.”',
     win: 'Akkoord! Van bekend naar gewild. President Willem tekent en vraagt of het ook binnen budget kan.',
     crew: ['bent', 'astrid', 'bas', 'floor', 'martine', 'annecarlijn', 'feline', 'anneleen', 'laurence', 'jon', 'daphne-agenda', 'fai', 'gerben'],
-    ammo: ['S', 'FLIP', 'WATCH', 'FOLD', 'S', 'FOLD', 'FLIP', 'S', 'WATCH', 'FLIP', 'S', 'FOLD', 'WATCH'],
+    ammo: ['S', 'FLIP', 'WATCH', 'FOLD', 'BUDS', 'S26', 'FLIP', 'S', 'ULTRA', 'BUDS', 'S', 'FOLD', 'ULTRA'],
     stars: [2, 4],
     build(b) {
       tower(b, 850, 0, [[58, 58, 'stone', 'Korting'], [58, 58, 'wood', 'Promo'], [58, 58, 'glass', 'Volgende week']]);
@@ -779,6 +813,8 @@ const Snd = {
   pop(n) { const k = Math.pow(2, [0, 2, 4, 7, 9, 12][Math.min(n || 0, 5)] / 12) * this.vary(0.012); this.tone(420 * k, 980 * k, 0.14, 'square', 0.09); },
   power() { this.tone(300, 900, 0.16, 'sawtooth', 0.08); },
   drop() { this.tone(1400, 320, 0.22, 'square', 0.06); },
+  siren() { [0, 0.16, 0.32].forEach(d => { this.tone(760, 1240, 0.08, 'square', 0.05, d); this.tone(1240, 760, 0.08, 'square', 0.05, d + 0.08); }); },
+  chime() { this.tone(880, 880, 0.12, 'sine', 0.12); this.tone(1320, 1320, 0.16, 'sine', 0.12, 0.08); },
   boom() { this.tone(160, 38, 0.5, 'sine', 0.34); this.noise(0.4, 0.3, 190); },
   win() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, f, 0.2, 'triangle', 0.13, i * 0.11)); },
   lose() { [392, 330, 262].forEach((f, i) => this.tone(f, f * 0.97, 0.24, 'triangle', 0.12, i * 0.16)); }
@@ -895,6 +931,51 @@ function drawPhone(c, type, open) {
       lens(c, -10.2, -18, 3.9); lens(c, -10.2, -9.6, 3.9); c.fillStyle = '#fff3c4'; dot(c, -10.2, -3.9, 1.1);
       c.fillStyle = 'rgba(40,32,84,.88)'; rr(c, -10.5, 3.6, 20, 12, 6); c.fill(); eyes(c, -0.5, 9.6, 1.05);
     }
+  } else if (type === 'S26') {
+    // S26, achterkant in lichtblauw: drie lenzen op een staand eiland, flitser ernaast
+    c.fillStyle = lin(c, -12, 0, 12, 0, ['#e6f2fb', '#8fb4d2', '#cfe4f4']); rr(c, -12, -24, 24, 48, 6); c.fill();
+    c.fillStyle = lin(c, -10, -23, 10, 23, ['#cfe6f8', '#a9cdea', '#86b1d6']); rr(c, -10.9, -22.9, 21.8, 45.8, 5.1); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.38)'; rr(c, -9.7, -21.4, 8.6, 21.6, 4.3); c.fill();
+    c.strokeStyle = 'rgba(40,80,120,.4)'; c.lineWidth = 0.8; c.stroke();
+    for (const y of [-17.1, -10.6, -4.1]) lens(c, -5.4, y, 2.9);
+    c.fillStyle = '#fff3c4'; dot(c, 2.2, -17.1, 1);
+    eyes(c, 0, 9, 1);
+  } else if (type === 'BUDS') {
+    // Buds4 Pro: vierkant oplaaddoosje met doorschijnend deksel; open klapt het deksel omhoog
+    if (open) {
+      c.fillStyle = 'rgba(214,226,244,.75)'; rr(c, -17, -28, 34, 13, 6); c.fill(); c.strokeStyle = '#aab6cc'; c.lineWidth = 1; c.stroke();
+      c.fillStyle = lin(c, 0, -14, 0, 18, ['#ffffff', '#d5dbe7']); rr(c, -18, -14, 36, 32, 9); c.fill(); c.strokeStyle = 'rgba(70,78,98,.45)'; c.stroke();
+      c.fillStyle = '#4b5468'; rr(c, -12.5, -11.5, 10, 9, 3.5); c.fill(); rr(c, 2.5, -11.5, 10, 9, 3.5); c.fill();
+      c.fillStyle = NIGHT; rr(c, -11, 1, 22, 11, 5.5); c.fill(); eyes(c, 0, 6.5, 0.95);
+    } else {
+      c.fillStyle = lin(c, 0, -18, 0, 18, ['#ffffff', '#f1f4f9', '#d0d7e4']); rr(c, -18, -18, 36, 36, 10); c.fill();
+      c.strokeStyle = 'rgba(70,78,98,.45)'; c.lineWidth = 1; c.stroke();
+      c.fillStyle = 'rgba(120,150,196,.34)'; rr(c, -16, -16, 32, 15.5, 8); c.fill();
+      for (const d of [-1, 1]) { c.fillStyle = '#ffffff'; dot(c, d * 7.4, -10.6, 3.7); c.fillStyle = lin(c, d * 7.4 - 2, 0, d * 7.4 + 2, 0, ['#8f98aa', '#eef1f6', '#a7afbe']); rr(c, d * 7.4 - 1.9, -9.4, 3.8, 8, 1.4); c.fill(); }
+      c.fillStyle = 'rgba(70,78,98,.4)'; c.fillRect(-17.4, -0.4, 34.8, 0.9);
+      c.fillStyle = NIGHT; rr(c, -11, 3.2, 22, 11, 5.5); c.fill(); eyes(c, 0, 8.7, 0.95);
+    }
+  } else if (type === 'BUD') {
+    // los oortje: rond kopje met een plat, metalen steeltje
+    c.fillStyle = lin(c, -3, 0, 3, 0, ['#8f98aa', '#f4f6fa', '#a7afbe']); rr(c, -2.6, -2, 5.2, 16, 1.8); c.fill();
+    c.strokeStyle = 'rgba(70,78,98,.6)'; c.lineWidth = 0.8; c.stroke();
+    c.fillStyle = '#4b5468'; dot(c, -6.6, -4.4, 3.1); c.fillStyle = '#ffffff'; dot(c, 0, -3.4, 7); c.strokeStyle = 'rgba(70,78,98,.5)'; c.stroke();
+    eyes(c, 0.6, -3.6, 0.55);
+  } else if (type === 'ULTRA') {
+    // Galaxy Watch Ultra: hoekige titanium kast met rond scherm, oranje band en oranje knop
+    for (const d of [-1, 1]) {
+      c.fillStyle = lin(c, -14, 0, 14, 0, ['#e85a10', '#ff8a3d', '#e85a10']);
+      c.beginPath(); c.moveTo(-15.5, d * 16); c.lineTo(15.5, d * 16); c.lineTo(12, d * 35); c.quadraticCurveTo(0, d * 37.5, -12, d * 35); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(120,38,0,.38)'; for (const y of [24.6, 28.4, 32.2]) { rr(c, -6.5, d * y - 0.8, 13, 1.6, 0.8); c.fill(); }
+    }
+    c.fillStyle = '#7f8798'; rr(c, 21.4, -11.5, 3.6, 6, 1.4); c.fill(); rr(c, 21.4, 5.5, 3.6, 6, 1.4); c.fill();
+    c.fillStyle = '#ff6a13'; rr(c, 21.2, -4, 4.4, 8, 1.8); c.fill();
+    c.fillStyle = lin(c, -22, -22, 22, 22, ['#dfe2e8', '#9298a6', '#c6cbd5', '#767d8d']); rr(c, -22.4, -22.4, 44.8, 44.8, 12); c.fill();
+    c.strokeStyle = 'rgba(40,46,62,.5)'; c.lineWidth = 0.9; c.stroke();
+    c.fillStyle = '#5b6272'; dot(c, 0, 0, 20.4); c.fillStyle = '#05060c'; dot(c, 0, 0, 18.6);
+    c.lineCap = 'butt'; c.strokeStyle = open ? '#ff3b30' : '#ff8a3d'; c.lineWidth = 2.6; c.beginPath(); c.arc(0, 0, 16, -0.5 * Math.PI, 1.05 * Math.PI); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; c.beginPath(); c.moveTo(Math.cos(a) * 11.8, Math.sin(a) * 11.8); c.lineTo(Math.cos(a) * 13.4, Math.sin(a) * 13.4); c.stroke(); }
+    eyes(c, 0, -0.5, 1.05);
   } else if (type === 'PEN') {
     c.scale(1.17, 1.17);
     c.fillStyle = '#c9c6e2'; rr(c, -1.8, -18, 3.6, 3.4, 1.2); c.fill();
@@ -1096,7 +1177,7 @@ function drawShot(b) {
   const g = b.g;
   ctx.save(); ctx.translate(b.position.x, b.position.y);
   if (g.spent) ctx.globalAlpha = Math.max(0, 1 - Math.max(0, g.spentT - 110) / 60);
-  if (!g.hit && (g.type === 'PEN' || g.type === 'FOLD' && g.open)) {
+  if (!g.hit && (g.type === 'PEN' || g.type === 'BUD' || g.open && (g.type === 'FOLD' || g.type === 'S26'))) {
     const v = b.velocity, sp = Math.hypot(v.x, v.y) || 1, wide = g.type === 'FOLD';
     ctx.strokeStyle = 'rgba(120,170,255,.55)'; ctx.lineWidth = wide ? 5 : 4; ctx.lineCap = 'round';
     for (const o of (wide ? [-28, 0, 28] : [0])) { ctx.beginPath(); ctx.moveTo(-v.x / sp * 30 - v.y / sp * o, -v.y / sp * 30 + v.x / sp * o); ctx.lineTo(-v.x / sp * 74 - v.y / sp * o, -v.y / sp * 74 + v.x / sp * o); ctx.stroke(); }
@@ -1105,7 +1186,7 @@ function drawShot(b) {
     ctx.strokeStyle = SCN.ink; ctx.globalAlpha = 0.35 + 0.25 * Math.sin(clock / 5); ctx.lineWidth = 2; ctx.setLineDash([5, 6]);
     ctx.beginPath(); ctx.arc(0, 0, 38 + Math.sin(clock / 5) * 3, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
   }
-  ctx.rotate(b.angle); drawPhone(ctx, g.type, g.open);
+  ctx.rotate(b.angle); if (g.side) ctx.scale(g.side, 1); drawPhone(ctx, g.type, g.open);
   ctx.restore();
 }
 
@@ -1449,6 +1530,8 @@ function drain() {
     else if (f.t === 'launch') { combo = 0; Snd.launch(); }
     else if (f.t === 'poof') puff(f.x, f.y, 5);
     else if (f.t === 'drop') Snd.drop();
+    else if (f.t === 'siren') Snd.siren();
+    else if (f.t === 'buds') Snd.chime();
     else Snd.power();
   }
   sim.fx.length = 0;
