@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Best Mkt Team">
+<meta name="theme-color" content="#0812d2">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Launch Squad</title>
 <meta name="claude:search" content="Launch Squad is een katapultspel in de browser voor een marketingteam. De startpagina is een raster van veertien levels, elk met een eigen teamgenoot, getekend personage en kantoorthema. Je schiet een Galaxy S26 Ultra, Z Flip8, Z Fold8 en een Watch op bouwwerken van glas, hout en steen en moet alle roze doelen raken. In het laatste level schiet het hele team om de beurt op de eindbaas. Speelt op telefoon, staand en liggend, en op een opengevouwen vouwtelefoon. Een natuurkundepuzzel in de traditie van slingshot-games.">
@@ -1736,7 +1741,9 @@ el.rNext.addEventListener('click', () => startLevel(Math.min(LEVELS.length - 1, 
 el.sound.addEventListener('click', () => { Snd.muted = !Snd.muted; save.muted = Snd.muted; store.save(save); setSound(); if (!Snd.muted) Snd.pop(); });
 window.addEventListener('resize', () => { if (!el.game.hidden) resize(); });
 const btnFull = $('#btnFull');
-if (btnFull && document.fullscreenEnabled && document.documentElement.requestFullscreen) {
+// geopend via de app-knop is het spel al schermvullend, dan is de knop niet nodig
+const asApp = !!window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+if (btnFull && !asApp && document.fullscreenEnabled && document.documentElement.requestFullscreen) {
   btnFull.hidden = false;
   btnFull.addEventListener('click', () => {
     if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }

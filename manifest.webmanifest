@@ -1,0 +1,17 @@
+{
+  "name": "Best Mkt Team",
+  "short_name": "Best Mkt Team",
+  "description": "Launch Squad, een katapultspel",
+  "lang": "nl",
+  "id": "/launch-squad/",
+  "start_url": "/launch-squad/",
+  "scope": "/launch-squad/",
+  "display": "fullscreen",
+  "background_color": "#0812d2",
+  "theme_color": "#0812d2",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
