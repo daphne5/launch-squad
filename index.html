@@ -67,6 +67,8 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 #progress i { font-style: normal; color: var(--star); }
 #progress small { font-size: .7em; font-weight: 600; color: var(--ink-2); }
 .meta .btn { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; min-height: 0; padding: 0; border: 0; background: var(--surface-2); color: var(--accent); }
+/* installeerknop: alleen zichtbaar als de browser installeren aanbiedt */
+.install { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: .4rem 1.15rem; font-size: .95rem; }
 /* draaihint: alleen op een smal, staand scherm, kort na het openen van een level */
 .turn { display: none; align-items: center; gap: .6rem; margin: .9rem 0 0; padding: .6rem .9rem; border-radius: 16px; background: var(--boss); color: #ffffff; font-weight: 700; font-size: .92rem; line-height: 1.25; }
 .turn svg { flex: 0 0 auto; animation: turn 2.4s cubic-bezier(.6, 0, .3, 1) infinite; }
@@ -195,6 +197,7 @@ button.pill:hover { border-color: var(--ink); }
         <h1>Launch <span>Squad</span></h1>
       </div>
       <p class="meta"><span id="progress"></span><button class="btn" id="btnFull" type="button" aria-label="Volledig scherm" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></p>
+      <button class="btn primary install" id="btnInstall" type="button" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>Installeer app</button>
     </header>
     <h2 class="sr">Kies een level</h2>
     <ol class="wall" id="levels"></ol>
@@ -1834,6 +1837,17 @@ if (btnFull && !asApp && document.fullscreenEnabled && document.documentElement.
   });
   document.addEventListener('fullscreenchange', () => { btnFull.setAttribute('aria-label', document.fullscreenElement ? 'Volledig scherm sluiten' : 'Volledig scherm'); if (!el.game.hidden) resize(); });
 }
+// de browser meldt zelf wanneer installeren kan; in de app of na het installeren is de knop weg
+const btnInstall = $('#btnInstall');
+let installAsk = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (asApp) return; installAsk = e; btnInstall.hidden = false; });
+window.addEventListener('appinstalled', () => { installAsk = null; btnInstall.hidden = true; });
+btnInstall.addEventListener('click', () => {
+  const ask = installAsk; if (!ask) return;
+  // elke uitnodiging van de browser werkt maar één keer
+  installAsk = null; btnInstall.hidden = true;
+  try { Promise.resolve(ask.prompt()).catch(() => {}); } catch (err) { /* dan blijft het menu van de browser over */ }
+});
 document.addEventListener('visibilitychange', () => { last = 0; acc = 0; });
 if (window.matchMedia) {
   const mq = matchMedia('(prefers-color-scheme: dark)');
